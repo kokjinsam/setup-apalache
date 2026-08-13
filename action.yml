@@ -1,0 +1,16 @@
+name: Set up Apalache
+description: Install a verified official Apalache release on Ubuntu
+
+inputs:
+  version-file:
+    description: Path to the .tool-versions file
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Apalache
+      shell: bash
+      env:
+        INPUT_VERSION_FILE: ${{ inputs.version-file }}
+      run: '"$GITHUB_ACTION_PATH/scripts/setup.sh"'

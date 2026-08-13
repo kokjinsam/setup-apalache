@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Contract
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: bash -n scripts/setup.sh scripts/install_archive.sh tests/input_contract_test.sh tests/archive_installation_test.sh
+      - run: tests/input_contract_test.sh
+      - run: tests/archive_installation_test.sh
+
+  official-install:
+    name: Official install
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: ./
+        with:
+          version-file: .tool-versions
+      - name: Verify installed Apalache
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "apalache" && NF == 2 { print $2 }' .tool-versions)
+          [[ -n $version ]]
+          output=$(apalache-mc version 2>&1)
+          [[ $output == "$version" || $output == "v$version" ]]
+          executable=$(command -v apalache-mc)
+          case "$executable" in
+            "$RUNNER_TEMP"/*) ;;
+            *) exit 1 ;;
+          esac
